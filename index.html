@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy New Year 2027</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #060913;
+      overflow: hidden;
+      font-family: Georgia, serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+      touch-action: manipulation;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #music-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(212, 165, 65, 0.2);
+      border: 1px solid rgba(212, 165, 65, 0.55);
+      color: #e6c27a;
+      padding: 10px 16px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-family: sans-serif;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      z-index: 10;
+      transition: background 0.2s;
+    }
+    #music-btn:active {
+      background: rgba(212, 165, 65, 0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="scene"></canvas>
+  <button id="music-btn">🎵 Putar Musik</button>
+  
+  <audio id="bgm" loop preload="auto">
+    <source src="lagu.mpeg" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const bgm = document.getElementById("bgm");
+    const musicBtn = document.getElementById("music-btn");
+
+    let isPlaying = false;
+    function toggleMusic() {
+      if (!isPlaying) {
+        bgm.play().then(() => {
+          isPlaying = true;
+          musicBtn.textContent = "⏸️ Jeda Musik";
+        }).catch(() => {
+          musicBtn.textContent = "⚠️ File lagu tidak ditemukan";
+        });
+      } else {
+        bgm.pause();
+        isPlaying = false;
+        musicBtn.textContent = "🎵 Putar Musik";
+      }
+    }
+    musicBtn.addEventListener("click", toggleMusic);
+    window.addEventListener("touchstart", () => {
+      if (!isPlaying) toggleMusic();
+    }, { once: true });
+
+    let WIDTH = window.innerWidth;
+    let HEIGHT = window.innerHeight;
+    function resize() {
+      WIDTH = window.innerWidth;
+      HEIGHT = window.innerHeight;
+      canvas.width = WIDTH;
+      canvas.height = HEIGHT;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // Palet Warna Elegan (Emas Hangat / Bronze, Biru Tengah Malam, Perak Lembut)
+    const WARM_GOLD = [195, 148, 52];
+    const DEEP_BRONZE = [145, 102, 35];
+    const SOFT_SILVER = [165, 180, 205];
+    const ROYAL_BLUE = [65, 125, 215];
+    const CHAMPAGNE = [220, 195, 130];
+    const ASCII_CHARS = ["0", "1", "#", "%", "*", "+", "=", "-", ":", "."];
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    const cloud = [];
+    function addPoint(x, y, z, nx, ny, nz, col, t0, dur, ax, ay, az, spec, ch, phase) {
+      cloud.push({
+        x, y, z, nx, ny, nz,
+        r: col[0], g: col[1], b: col[2],
+        t0, dur, ax, ay, az, spec, char: ch, phase
+      });
+    }
+
+    // Pola Pixel 5x7 untuk Angka "2027"
+    const DIGITS = {
+      "2": [
+        "11111",
+        "00001",
+        "00001",
+        "11111",
+        "10000",
+        "10000",
+        "11111"
+      ],
+      "0": [
+        "11111",
+        "10001",
+        "10001",
+        "10001",
+        "10001",
+        "10001",
+        "11111"
+      ],
+      "7": [
+        "11111",
+        "00001",
+        "00010",
+        "00100",
+        "01000",
+        "01000",
+        "01000"
+      ]
+    };
+
+    function buildScene() {
+      const rng = mulberry32(2027);
+
+      // 1. Panggung Cincin Cahaya Bawah (Lantai Pesta)
+      for (let ring = 0; ring < 14; ring++) {
+        const r = 0.25 + (ring / 13) * 1.45;
+        const count = Math.floor(2 * Math.PI * r / 0.11);
+        const col = ring % 3 === 0 ? WARM_GOLD : SOFT_SILVER;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          addPoint(
+            r * Math.cos(a), -1.05, r * Math.sin(a),
+            0, 1, 0, col,
+            0.1 + ring * 0.04, 0.6,
+            0, -1.05, 0, 0.2,
+            ASCII_CHARS[Math.floor(rng() * ASCII_CHARS.length)],
+            rng() * Math.PI * 2
+          );
+        }
+      }
+
+      // 2. Angka 3D Berputar "2027" di Tengah
+      const textStr = "2027";
+      const charSpacing = 0.62;
+      const startX = -((textStr.length - 1) * charSpacing) / 2;
+      const cell = 0.095;
+
+      for (let dIdx = 0; dIdx < textStr.length; dIdx++) {
+        const grid = DIGITS[textStr[dIdx]];
+        const offsetX = startX + dIdx * charSpacing;
+        const delayBase = 0.5 + dIdx * 0.25;
+
+        for (let row = 0; row < 7; row++) {
+          for (let col = 0; col < 5; col++) {
+            if (grid[row][col] !== "1") continue;
+
+            const baseX = offsetX + (col - 2) * cell;
+            const baseY = 0.62 - (row - 3) * cell;
+
+            // Tebal 3D (3 lapisan depan-tengah-belakang)
+            for (let depth = -1; depth <= 1; depth++) {
+              const pz = depth * 0.09;
+              const isFrontOrBack = depth !== 0;
+              const pointCol = isFrontOrBack ? WARM_GOLD : DEEP_BRONZE;
+
+              // 2 titik per sel agar padat tapi ringan
+              for (let sub = 0; sub < 2; sub++) {
+                const jx = (rng() - 0.5) * 0.045;
+                const jy = (rng() - 0.5) * 0.045;
+                addPoint(
+                  baseX + jx, baseY + jy, pz,
+                  0, 0, depth === 0 ? 1 : depth,
+                  pointCol,
+                  delayBase + row * 0.04, 0.7,
+                  offsetX, 0.62, 0,
+                  isFrontOrBack ? 0.65 : 0.2,
+                  ASCII_CHARS[Math.floor(rng() * 6)],
+                  rng() * Math.PI * 2
+                );
+              }
+            }
+          }
+        }
+      }
+
+      // 3. Cincin Orbit Bintang Mengelilingi Angka 2027
+      for (let i = 0; i < 240; i++) {
+        const a = (i / 240) * Math.PI * 2;
+        const rad = 1.48 + Math.sin(a * 6) * 0.06;
+        const oy = 0.55 + Math.sin(a * 2) * 0.28;
+        const ox = rad * Math.cos(a);
+        const oz = rad * Math.sin(a);
+        const isSpark = i % 8 === 0;
+        addPoint(
+          ox, oy, oz,
+          Math.cos(a), 0.2, Math.sin(a),
+          isSpark ? CHAMPAGNE : ROYAL_BLUE,
+          1.4 + (i / 240) * 0.8, 0.6,
+          0, 0.55, 0,
+          isSpark ? 0.9 : 0.35,
+          isSpark ? "*" : ":",
+          rng() * Math.PI * 2
+        );
+      }
+
+      // 4. Dua Gelas Bersulang (Champagne Flutes) di Bagian Bawah
+      const glassOffsets = [-0.42, 0.42];
+      const tiltAngles = [-0.18, 0.18]; // Miring saling bersulang ke tengah
+
+      for (let g = 0; g < 2; g++) {
+        const gx0 = glassOffsets[g];
+        const tilt = tiltAngles[g];
+        const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+
+        // Alas & Tangkai Gelas
+        for (let i = 0; i < 160; i++) {
+          let lx, ly, lz;
+          if (i < 55) {
+            // Alas bulat
+            const a = rng() * Math.PI * 2;
+            const r = Math.sqrt(rng()) * 0.16;
+            lx = r * Math.cos(a);
+            ly = -0.95;
+            lz = r * Math.sin(a);
+          } else {
+            // Tangkai ramping
+            const a = rng() * Math.PI * 2;
+            const r = 0.022;
+            lx = r * Math.cos(a);
+            ly = -0.95 + rng() * 0.42;
+            lz = r * Math.sin(a);
+          }
+          const rx = lx * cosT - (ly + 0.5) * sinT + gx0;
+          const ry = lx * sinT + (ly + 0.5) * cosT - 0.5;
+          addPoint(
+            rx, ry, lz,
+            Math.cos(i), 0, Math.sin(i),
+            SOFT_SILVER,
+            1.8, 0.6, gx0, -0.7, 0, 0.4,
+            "|", rng() * Math.PI * 2
+          );
+        }
+
+        // Badan Gelas & Gelembung Sampanye Emas
+        for (let i = 0; i < 260; i++) {
+          const hNorm = rng(); // 0 = dasar mangkuk gelas, 1 = bibir gelas
+          const a = rng() * Math.PI * 2;
+          const r = 0.04 + Math.pow(hNorm, 0.65) * 0.14;
+          const lx = r * Math.cos(a);
+          const ly = -0.53 + hNorm * 0.46;
+          const lz = r * Math.sin(a);
+
+          const rx = lx * cosT - (ly + 0.5) * sinT + gx0;
+          const ry = lx * sinT + (ly + 0.5) * cosT - 0.5;
+          const isBubble = hNorm < 0.72 && rng() > 0.35;
+
+          addPoint(
+            rx, ry, lz,
+            Math.cos(a), 0.1, Math.sin(a),
+            isBubble ? WARM_GOLD : SOFT_SILVER,
+            2.0 + hNorm * 0.4, 0.6, gx0, -0.5, 0,
+            isBubble ? 0.85 : 0.3,
+            isBubble ? "o" : ".",
+            rng() * Math.PI * 2
+          );
+        }
+      }
+    }
+
+    buildScene();
+
+    // Konfeti Melayang Pelan
+    const rngEnv = mulberry32(88);
+    const confetti = Array.from({ length: 120 }, (_, i) => ({
+      x: -2.4 + rngEnv() * 4.8,
+      y: -1.1 + rngEnv() * 3.4,
+      z: -2.4 + rngEnv() * 4.8,
+      col: [WARM_GOLD, SOFT_SILVER, ROYAL_BLUE, CHAMPAGNE][i % 4]
+    }));
+
+    // Sistem Kembang Api Halus di Langit Malam
+    const fireworks = [];
+    const fwColors = [
+      [215, 165, 65],  // Emas Hangat
+      [85, 175, 240],  // Biru Langit
+      [225, 110, 165], // Rose Gold
+      [180, 200, 230]  // Perak
+    ];
+    let nextFwTime = 1.2;
+
+    function spawnFirework() {
+      const cx = WIDTH * (0.15 + Math.random() * 0.7);
+      const cy = HEIGHT * (0.12 + Math.random() * 0.38);
+      const col = fwColors[Math.floor(Math.random() * fwColors.length)];
+      const particles = [];
+      const count = 36;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (Math.random() * 0.15);
+        const spd = 35 + Math.random() * 95;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd
+        });
+      }
+      fireworks.push({ age: 0, maxAge: 1.5, col, particles });
+    }
+
+    const lLen = Math.hypot(0.4, 0.8, -0.6);
+    const lightDir = [0.4 / lLen, 0.8 / lLen, -0.6 / lLen];
+
+    let startTime = performance.now();
+    let lastTime = startTime;
+
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const t = (now - startTime) / 1000;
+
+      ctx.fillStyle = "#060913";
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      // Gambar Kembang Api
+      if (t >= nextFwTime) {
+        spawnFirework();
+        nextFwTime = t + 1.1 + Math.random() * 1.2;
+      }
+      for (let i = fireworks.length - 1; i >= 0; i--) {
+        const fw = fireworks[i];
+        fw.age += dt;
+        if (fw.age >= fw.maxAge) {
+          fireworks.splice(i, 1);
+          continue;
+        }
+        const alpha = 1.0 - fw.age / fw.maxAge;
+        ctx.fillStyle = `rgba(${fw.col[0]}, ${fw.col[1]}, ${fw.col[2]}, ${alpha * 0.85})`;
+        for (const pt of fw.particles) {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt + 24 * dt * fw.age;
+          pt.vx *= 0.96;
+          pt.vy *= 0.96;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const minDim = Math.min(WIDTH, HEIGHT);
+      const fov = minDim * 0.82;
+      const camDist = 4.3;
+      const fontSize = Math.max(10, Math.round(minDim * 0.016));
+      ctx.font = `bold ${fontSize}px Consolas, monospace`;
+
+      // Gerakan ayun lembut (mengayun kanan-kiri agar angka 2027 selalu mudah terbaca)
+      const yaw = Math.sin(t * 0.65) * 0.55;
+      const cYaw = Math.cos(yaw), sYaw = Math.sin(yaw);
+
+      const projected = [];
+      for (let i = 0; i < cloud.length; i++) {
+        const p = cloud[i];
+        const rawProg = (t - p.t0) / p.dur;
+        if (rawProg <= 0.001) continue;
+        const prog = rawProg > 1 ? 1 : rawProg;
+        const ease = 1.0 - Math.pow(1.0 - prog, 3);
+
+        const px = p.ax + (p.x - p.ax) * ease;
+        const py = p.ay + (p.y - p.ay) * ease;
+        const pz = p.az + (p.z - p.az) * ease;
+
+        const rx = px * cYaw + pz * sYaw;
+        const rz = -px * sYaw + pz * cYaw;
+        const z = rz + camDist;
+        if (z <= 0.2) continue;
+
+        const sx = (rx * fov) / z + WIDTH / 2;
+        const sy = (-py * fov) / z + HEIGHT * 0.55;
+
+        if (sx < -15 || sx > WIDTH + 15 || sy < -15 || sy > HEIGHT + 15) continue;
+
+        const rnx = p.nx * cYaw + p.nz * sYaw;
+        const rnz = -p.nx * sYaw + p.nz * cYaw;
+        const diff = Math.max(0, rnx * lightDir[0] + p.ny * lightDir[1] + rnz * lightDir[2]);
+
+        const sinVal = Math.sin(t * 6.0 + p.phase);
+        const wave = 0.5 + 0.5 * sinVal;
+        const blink = p.spec > 0.7 ? 0.35 + 1.15 * (wave * wave) : 1.0;
+        const shade = (0.58 + 0.35 * diff + p.spec * Math.pow(diff, 4) * 0.35) * blink;
+
+        projected.push({
+          z, sx, sy,
+          r: Math.min(245, (p.r * shade) | 0),
+          g: Math.min(235, (p.g * shade) | 0),
+          b: Math.min(230, (p.b * shade) | 0),
+          char: p.char
+        });
+      }
+
+      projected.sort((a, b) => b.z - a.z);
+
+      for (let i = 0; i < projected.length; i++) {
+        const pt = projected[i];
+        ctx.fillStyle = `rgb(${pt.r},${pt.g},${pt.b})`;
+        ctx.fillText(pt.char, pt.sx, pt.sy);
+      }
+
+      // Konfeti Melayang
+      for (let i = 0; i < confetti.length; i++) {
+        const cf = confetti[i];
+        cf.y -= 0.32 * dt;
+        if (cf.y < -1.1) cf.y = 2.3;
+        const sz = cf.z + camDist;
+        const sxs = (cf.x * fov) / sz + WIDTH / 2;
+        const sys = (-cf.y * fov) / sz + HEIGHT * 0.55;
+        if (sxs >= 0 && sxs < WIDTH && sys >= 0 && sys < HEIGHT) {
+          ctx.fillStyle = `rgba(${cf.col[0]}, ${cf.col[1]}, ${cf.col[2]}, 0.75)`;
+          ctx.fillRect(sxs, sys, 2.2, 2.2);
+        }
+      }
+
+      // Teks Ucapan Atas
+      if (t > 2.2) {
+        const dtTxt = t - 2.2;
+        const progTxt = Math.min(1.0, dtTxt / 0.7);
+        const scale = 1.0 + 0.8 * Math.pow(1.0 - progTxt, 3) * Math.cos(progTxt * Math.PI * 1.5);
+        const alpha = Math.min(1, progTxt);
+        const titleSize = Math.max(20, Math.min(36, WIDTH * 0.05));
+        const textY = Math.max(52, HEIGHT * 0.1);
+
+        ctx.save();
+        ctx.translate(WIDTH / 2, textY);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+        ctx.font = `bold ${titleSize}px Georgia, serif`;
+        ctx.fillStyle = "rgb(225, 185, 95)";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Happy New Year", 0, 0);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
