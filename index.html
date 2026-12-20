@@ -11,7 +11,7 @@
       box-sizing: border-box;
     }
     body {
-      background-color: #060913;
+      background-color: #040711;
       overflow: hidden;
       font-family: Georgia, serif;
       display: flex;
@@ -28,22 +28,25 @@
     }
     #music-btn {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: rgba(212, 165, 65, 0.2);
-      border: 1px solid rgba(212, 165, 65, 0.55);
-      color: #e6c27a;
-      padding: 10px 16px;
+      bottom: 22px;
+      right: 22px;
+      background: rgba(180, 138, 55, 0.18);
+      border: 1px solid rgba(205, 165, 85, 0.45);
+      color: #dfc184;
+      padding: 10px 18px;
       border-radius: 30px;
       font-size: 14px;
       font-family: sans-serif;
       cursor: pointer;
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(6px);
       z-index: 10;
-      transition: background 0.2s;
+      transition: all 0.2s ease;
+    }
+    #music-btn:hover {
+      background: rgba(180, 138, 55, 0.3);
     }
     #music-btn:active {
-      background: rgba(212, 165, 65, 0.4);
+      transform: scale(0.96);
     }
   </style>
 </head>
@@ -84,21 +87,31 @@
 
     let WIDTH = window.innerWidth;
     let HEIGHT = window.innerHeight;
+    let bgGradient;
+
     function resize() {
       WIDTH = window.innerWidth;
       HEIGHT = window.innerHeight;
       canvas.width = WIDTH;
       canvas.height = HEIGHT;
+
+      bgGradient = ctx.createRadialGradient(
+        WIDTH * 0.5, HEIGHT * 0.45, 20,
+        WIDTH * 0.5, HEIGHT * 0.5, Math.max(WIDTH, HEIGHT) * 0.8
+      );
+      bgGradient.addColorStop(0, "#0c1428");
+      bgGradient.addColorStop(0.55, "#050a16");
+      bgGradient.addColorStop(1, "#020409");
     }
     window.addEventListener("resize", resize);
     resize();
 
-    // Palet Warna Elegan (Emas Hangat / Bronze, Biru Tengah Malam, Perak Lembut)
-    const WARM_GOLD = [195, 148, 52];
-    const DEEP_BRONZE = [145, 102, 35];
-    const SOFT_SILVER = [165, 180, 205];
-    const ROYAL_BLUE = [65, 125, 215];
-    const CHAMPAGNE = [220, 195, 130];
+    // Palet Warna Kalem & Hangat
+    const WARM_GOLD = [185, 140, 52];
+    const DEEP_BRONZE = [125, 88, 32];
+    const SOFT_SILVER = [160, 175, 200];
+    const ROYAL_BLUE = [70, 130, 210];
+    const CHAMPAGNE = [210, 185, 125];
     const ASCII_CHARS = ["0", "1", "#", "%", "*", "+", "=", "-", ":", "."];
 
     function mulberry32(a) {
@@ -111,133 +124,118 @@
     }
 
     const cloud = [];
-    function addPoint(x, y, z, nx, ny, nz, col, t0, dur, ax, ay, az, spec, ch, phase) {
+    function addPoint(x, y, z, nx, ny, nz, col, t0, dur, ax, ay, az, spec, ch, phase, reflect = false) {
       cloud.push({
         x, y, z, nx, ny, nz,
         r: col[0], g: col[1], b: col[2],
-        t0, dur, ax, ay, az, spec, char: ch, phase
+        t0, dur, ax, ay, az, spec, char: ch, phase, reflect
       });
     }
 
-    // Pola Pixel 5x7 untuk Angka "2027"
     const DIGITS = {
-      "2": [
-        "11111",
-        "00001",
-        "00001",
-        "11111",
-        "10000",
-        "10000",
-        "11111"
-      ],
-      "0": [
-        "11111",
-        "10001",
-        "10001",
-        "10001",
-        "10001",
-        "10001",
-        "11111"
-      ],
-      "7": [
-        "11111",
-        "00001",
-        "00010",
-        "00100",
-        "01000",
-        "01000",
-        "01000"
-      ]
+      "2": ["11111", "00001", "00001", "11111", "10000", "10000", "11111"],
+      "0": ["11111", "10001", "10001", "10001", "10001", "10001", "11111"],
+      "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"]
     };
+
+    const FLOOR_Y = -1.14;
 
     function buildScene() {
       const rng = mulberry32(2027);
 
-      // 1. Panggung Cincin Cahaya Bawah (Lantai Pesta)
-      for (let ring = 0; ring < 14; ring++) {
-        const r = 0.25 + (ring / 13) * 1.45;
-        const count = Math.floor(2 * Math.PI * r / 0.11);
+      // 1. Panggung Piringan Cahaya Bawah (Diperkecil ke radius 0.98 agar utuh di dalam layar HP)
+      for (let ring = 0; ring < 10; ring++) {
+        const r = 0.22 + (ring / 9) * 0.76;
+        const count = Math.floor(2 * Math.PI * r / 0.12);
         const col = ring % 3 === 0 ? WARM_GOLD : SOFT_SILVER;
         for (let i = 0; i < count; i++) {
           const a = (i / count) * Math.PI * 2;
           addPoint(
-            r * Math.cos(a), -1.05, r * Math.sin(a),
+            r * Math.cos(a), FLOOR_Y, r * Math.sin(a),
             0, 1, 0, col,
             0.1 + ring * 0.04, 0.6,
-            0, -1.05, 0, 0.2,
-            ASCII_CHARS[Math.floor(rng() * ASCII_CHARS.length)],
-            rng() * Math.PI * 2
+            0, FLOOR_Y, 0, 0.2,
+            ring % 2 === 0 ? "-" : ".",
+            rng() * Math.PI * 2, false
           );
         }
       }
 
-      // 2. Angka 3D Berputar "2027" di Tengah
+      // 2. Angka 3D "2027" + Pantulan Lantai
       const textStr = "2027";
-      const charSpacing = 0.62;
+      const charSpacing = 0.48;
       const startX = -((textStr.length - 1) * charSpacing) / 2;
-      const cell = 0.095;
+      const cell = 0.082;
+      const numCenterY = 0.92;
 
       for (let dIdx = 0; dIdx < textStr.length; dIdx++) {
         const grid = DIGITS[textStr[dIdx]];
         const offsetX = startX + dIdx * charSpacing;
-        const delayBase = 0.5 + dIdx * 0.25;
+        const delayBase = 0.4 + dIdx * 0.2;
 
         for (let row = 0; row < 7; row++) {
           for (let col = 0; col < 5; col++) {
             if (grid[row][col] !== "1") continue;
 
             const baseX = offsetX + (col - 2) * cell;
-            const baseY = 0.62 - (row - 3) * cell;
+            const baseY = numCenterY - (row - 3) * cell;
 
-            // Tebal 3D (3 lapisan depan-tengah-belakang)
             for (let depth = -1; depth <= 1; depth++) {
-              const pz = depth * 0.09;
-              const isFrontOrBack = depth !== 0;
-              const pointCol = isFrontOrBack ? WARM_GOLD : DEEP_BRONZE;
+              const pz = depth * 0.075;
+              const isFace = depth !== 0;
+              const pointCol = isFace ? WARM_GOLD : DEEP_BRONZE;
 
-              // 2 titik per sel agar padat tapi ringan
               for (let sub = 0; sub < 2; sub++) {
-                const jx = (rng() - 0.5) * 0.045;
-                const jy = (rng() - 0.5) * 0.045;
+                const jx = (rng() - 0.5) * 0.035;
+                const jy = (rng() - 0.5) * 0.035;
+                const ch = ASCII_CHARS[Math.floor(rng() * 6)];
+                const ph = rng() * Math.PI * 2;
+
                 addPoint(
                   baseX + jx, baseY + jy, pz,
                   0, 0, depth === 0 ? 1 : depth,
-                  pointCol,
-                  delayBase + row * 0.04, 0.7,
-                  offsetX, 0.62, 0,
-                  isFrontOrBack ? 0.65 : 0.2,
-                  ASCII_CHARS[Math.floor(rng() * 6)],
-                  rng() * Math.PI * 2
+                  pointCol, delayBase + row * 0.035, 0.7,
+                  offsetX, numCenterY, 0, isFace ? 0.55 : 0.2, ch, ph, false
                 );
+
+                if (depth === 1 && sub === 0 && row >= 4) {
+                  const reflY = FLOOR_Y - (baseY - FLOOR_Y) * 0.22;
+                  addPoint(
+                    baseX + jx, reflY, pz,
+                    0, 1, 0,
+                    DEEP_BRONZE, delayBase + row * 0.035, 0.7,
+                    offsetX, FLOOR_Y, 0, 0.1, ":", ph, true
+                  );
+                }
               }
             }
           }
         }
       }
 
-      // 3. Cincin Orbit Bintang Mengelilingi Angka 2027
-      for (let i = 0; i < 240; i++) {
-        const a = (i / 240) * Math.PI * 2;
-        const rad = 1.48 + Math.sin(a * 6) * 0.06;
-        const oy = 0.55 + Math.sin(a * 2) * 0.28;
+      // 3. Cincin Orbit Bintang Mengelilingi Angka
+      for (let i = 0; i < 180; i++) {
+        const a = (i / 180) * Math.PI * 2;
+        const rad = 1.15 + Math.sin(a * 5) * 0.035;
+        const oy = 0.88 + Math.sin(a * 2) * 0.20;
         const ox = rad * Math.cos(a);
         const oz = rad * Math.sin(a);
-        const isSpark = i % 8 === 0;
+        const isSpark = i % 7 === 0;
         addPoint(
           ox, oy, oz,
           Math.cos(a), 0.2, Math.sin(a),
           isSpark ? CHAMPAGNE : ROYAL_BLUE,
-          1.4 + (i / 240) * 0.8, 0.6,
-          0, 0.55, 0,
-          isSpark ? 0.9 : 0.35,
-          isSpark ? "*" : ":",
-          rng() * Math.PI * 2
+          1.2 + (i / 180) * 0.7, 0.6,
+          0, 0.88, 0,
+          isSpark ? 0.85 : 0.3,
+          isSpark ? "*" : ".",
+          rng() * Math.PI * 2, false
         );
       }
 
-      // 4. Dua Gelas Bersulang (Champagne Flutes) di Bagian Bawah
-      const glassOffsets = [-0.42, 0.42];
-      const tiltAngles = [-0.18, 0.18]; // Miring saling bersulang ke tengah
+      // 4. Dua Gelas Sampanye Bersulang
+      const glassOffsets = [-0.44, 0.44];
+      const tiltAngles = [-0.17, 0.17];
 
       for (let g = 0; g < 2; g++) {
         const gx0 = glassOffsets[g];
@@ -245,55 +243,51 @@
         const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
 
         // Alas & Tangkai Gelas
-        for (let i = 0; i < 160; i++) {
+        for (let i = 0; i < 150; i++) {
           let lx, ly, lz;
           if (i < 55) {
-            // Alas bulat
             const a = rng() * Math.PI * 2;
-            const r = Math.sqrt(rng()) * 0.16;
+            const r = Math.sqrt(rng()) * 0.21;
             lx = r * Math.cos(a);
-            ly = -0.95;
+            ly = -1.06;
             lz = r * Math.sin(a);
           } else {
-            // Tangkai ramping
             const a = rng() * Math.PI * 2;
-            const r = 0.022;
+            const r = 0.025;
             lx = r * Math.cos(a);
-            ly = -0.95 + rng() * 0.42;
+            ly = -1.06 + rng() * 0.54;
             lz = r * Math.sin(a);
           }
-          const rx = lx * cosT - (ly + 0.5) * sinT + gx0;
-          const ry = lx * sinT + (ly + 0.5) * cosT - 0.5;
+          const rx = lx * cosT - (ly + 0.45) * sinT + gx0;
+          const ry = lx * sinT + (ly + 0.45) * cosT - 0.45;
           addPoint(
             rx, ry, lz,
             Math.cos(i), 0, Math.sin(i),
-            SOFT_SILVER,
-            1.8, 0.6, gx0, -0.7, 0, 0.4,
-            "|", rng() * Math.PI * 2
+            SOFT_SILVER, 1.6, 0.6, gx0, -0.75, 0, 0.35, "|", rng() * Math.PI * 2, false
           );
         }
 
-        // Badan Gelas & Gelembung Sampanye Emas
-        for (let i = 0; i < 260; i++) {
-          const hNorm = rng(); // 0 = dasar mangkuk gelas, 1 = bibir gelas
+        // Badan Gelas & Isi Gelembung Emas Hangat
+        for (let i = 0; i < 280; i++) {
+          const hNorm = rng();
           const a = rng() * Math.PI * 2;
-          const r = 0.04 + Math.pow(hNorm, 0.65) * 0.14;
+          const r = 0.05 + Math.pow(hNorm, 0.65) * 0.19;
           const lx = r * Math.cos(a);
-          const ly = -0.53 + hNorm * 0.46;
+          const ly = -0.52 + hNorm * 0.62;
           const lz = r * Math.sin(a);
 
-          const rx = lx * cosT - (ly + 0.5) * sinT + gx0;
-          const ry = lx * sinT + (ly + 0.5) * cosT - 0.5;
-          const isBubble = hNorm < 0.72 && rng() > 0.35;
+          const rx = lx * cosT - (ly + 0.45) * sinT + gx0;
+          const ry = lx * sinT + (ly + 0.45) * cosT - 0.45;
+          const isBubble = hNorm < 0.78 && rng() > 0.30;
 
           addPoint(
             rx, ry, lz,
             Math.cos(a), 0.1, Math.sin(a),
             isBubble ? WARM_GOLD : SOFT_SILVER,
-            2.0 + hNorm * 0.4, 0.6, gx0, -0.5, 0,
-            isBubble ? 0.85 : 0.3,
+            1.8 + hNorm * 0.4, 0.6, gx0, -0.45, 0,
+            isBubble ? 0.75 : 0.3,
             isBubble ? "o" : ".",
-            rng() * Math.PI * 2
+            rng() * Math.PI * 2, false
           );
         }
       }
@@ -301,41 +295,59 @@
 
     buildScene();
 
+    // Bintang Langit Malam
+    const rngSky = mulberry32(101);
+    const stars = Array.from({ length: 65 }, () => ({
+      x: rngSky(),
+      y: rngSky() * 0.75,
+      size: 0.8 + rngSky() * 1.4,
+      phase: rngSky() * Math.PI * 2
+    }));
+
+    // Gelembung Sampanye Naik dari Gelas
+    const bubbles = Array.from({ length: 34 }, () => ({
+      side: Math.random() > 0.5 ? 1 : -1,
+      xOff: (Math.random() - 0.5) * 0.16,
+      y: -0.42 + Math.random() * 0.76,
+      spd: 0.28 + Math.random() * 0.28
+    }));
+
     // Konfeti Melayang Pelan
     const rngEnv = mulberry32(88);
-    const confetti = Array.from({ length: 120 }, (_, i) => ({
-      x: -2.4 + rngEnv() * 4.8,
-      y: -1.1 + rngEnv() * 3.4,
-      z: -2.4 + rngEnv() * 4.8,
+    const confetti = Array.from({ length: 90 }, (_, i) => ({
+      x: -2.0 + rngEnv() * 4.0,
+      y: -1.1 + rngEnv() * 3.5,
+      z: -2.0 + rngEnv() * 4.0,
       col: [WARM_GOLD, SOFT_SILVER, ROYAL_BLUE, CHAMPAGNE][i % 4]
     }));
 
-    // Sistem Kembang Api Halus di Langit Malam
+    // Kembang Api Berekor Cahaya
     const fireworks = [];
     const fwColors = [
-      [215, 165, 65],  // Emas Hangat
-      [85, 175, 240],  // Biru Langit
-      [225, 110, 165], // Rose Gold
-      [180, 200, 230]  // Perak
+      [205, 160, 65],
+      [85, 175, 235],
+      [215, 115, 165],
+      [185, 205, 230]
     ];
-    let nextFwTime = 1.2;
+    let nextFwTime = 0.9;
 
     function spawnFirework() {
-      const cx = WIDTH * (0.15 + Math.random() * 0.7);
-      const cy = HEIGHT * (0.12 + Math.random() * 0.38);
+      const cx = WIDTH * (0.14 + Math.random() * 0.72);
+      const cy = HEIGHT * (0.14 + Math.random() * 0.32);
       const col = fwColors[Math.floor(Math.random() * fwColors.length)];
       const particles = [];
-      const count = 36;
+      const count = 32;
       for (let i = 0; i < count; i++) {
-        const ang = (i / count) * Math.PI * 2 + (Math.random() * 0.15);
-        const spd = 35 + Math.random() * 95;
+        const ang = (i / count) * Math.PI * 2 + (Math.random() * 0.14);
+        const spd = 45 + Math.random() * 100;
         particles.push({
           x: cx, y: cy,
+          px: cx, py: cy,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd
         });
       }
-      fireworks.push({ age: 0, maxAge: 1.5, col, particles });
+      fireworks.push({ age: 0, maxAge: 1.5, cx, cy, col, particles });
     }
 
     const lLen = Math.hypot(0.4, 0.8, -0.6);
@@ -349,14 +361,24 @@
       lastTime = now;
       const t = (now - startTime) / 1000;
 
-      ctx.fillStyle = "#060913";
+      // 1. Latar Gradasi
+      ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // Gambar Kembang Api
+      // 2. Bintang Latar
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        const alpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.5 + st.phase));
+        ctx.fillStyle = `rgba(215, 225, 245, ${alpha})`;
+        ctx.fillRect(st.x * WIDTH, st.y * HEIGHT, st.size, st.size);
+      }
+
+      // 3. Kembang Api Berekor
       if (t >= nextFwTime) {
         spawnFirework();
-        nextFwTime = t + 1.1 + Math.random() * 1.2;
+        nextFwTime = t + 1.05 + Math.random() * 1.15;
       }
+      ctx.lineWidth = 1.5;
       for (let i = fireworks.length - 1; i >= 0; i--) {
         const fw = fireworks[i];
         fw.age += dt;
@@ -365,26 +387,40 @@
           continue;
         }
         const alpha = 1.0 - fw.age / fw.maxAge;
-        ctx.fillStyle = `rgba(${fw.col[0]}, ${fw.col[1]}, ${fw.col[2]}, ${alpha * 0.85})`;
-        for (const pt of fw.particles) {
-          pt.x += pt.vx * dt;
-          pt.y += pt.vy * dt + 24 * dt * fw.age;
-          pt.vx *= 0.96;
-          pt.vy *= 0.96;
+
+        if (fw.age < 0.2) {
+          const flashAlpha = (1.0 - fw.age / 0.2) * 0.4;
+          ctx.fillStyle = `rgba(${fw.col[0]}, ${fw.col[1]}, ${fw.col[2]}, ${flashAlpha})`;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
+          ctx.arc(fw.cx, fw.cy, 20 * (fw.age / 0.2), 0, Math.PI * 2);
           ctx.fill();
         }
+
+        ctx.strokeStyle = `rgba(${fw.col[0]}, ${fw.col[1]}, ${fw.col[2]}, ${alpha * 0.8})`;
+        ctx.beginPath();
+        for (const pt of fw.particles) {
+          pt.px = pt.x;
+          pt.py = pt.y;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt + 26 * dt * fw.age;
+          pt.vx *= 0.96;
+          pt.vy *= 0.96;
+          ctx.moveTo(pt.px, pt.py);
+          ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
       }
 
-      const minDim = Math.min(WIDTH, HEIGHT);
-      const fov = minDim * 0.82;
-      const camDist = 4.3;
-      const fontSize = Math.max(10, Math.round(minDim * 0.016));
+      // Skala Kamera Diseimbangkan (Pas & Utuh di Layar HP maupun Laptop)
+      const isPortrait = HEIGHT > WIDTH;
+      const baseScale = isPortrait ? Math.min(WIDTH * 1.02, HEIGHT * 0.60) : Math.min(WIDTH, HEIGHT) * 0.86;
+      const fov = baseScale;
+      const camDist = isPortrait ? 3.95 : 4.25;
+      const centerYRatio = isPortrait ? 0.55 : 0.56;
+      const fontSize = Math.max(9, Math.round(baseScale * 0.017));
       ctx.font = `bold ${fontSize}px Consolas, monospace`;
 
-      // Gerakan ayun lembut (mengayun kanan-kiri agar angka 2027 selalu mudah terbaca)
-      const yaw = Math.sin(t * 0.65) * 0.55;
+      const yaw = Math.sin(t * 0.65) * 0.45;
       const cYaw = Math.cos(yaw), sYaw = Math.sin(yaw);
 
       const projected = [];
@@ -405,7 +441,7 @@
         if (z <= 0.2) continue;
 
         const sx = (rx * fov) / z + WIDTH / 2;
-        const sy = (-py * fov) / z + HEIGHT * 0.55;
+        const sy = (-py * fov) / z + HEIGHT * centerYRatio;
 
         if (sx < -15 || sx > WIDTH + 15 || sy < -15 || sy > HEIGHT + 15) continue;
 
@@ -415,14 +451,15 @@
 
         const sinVal = Math.sin(t * 6.0 + p.phase);
         const wave = 0.5 + 0.5 * sinVal;
-        const blink = p.spec > 0.7 ? 0.35 + 1.15 * (wave * wave) : 1.0;
-        const shade = (0.58 + 0.35 * diff + p.spec * Math.pow(diff, 4) * 0.35) * blink;
+        const blink = p.spec > 0.7 ? 0.4 + 1.05 * (wave * wave) : 1.0;
+        const baseLight = p.reflect ? 0.26 : 0.58;
+        const shade = (baseLight + 0.34 * diff + p.spec * Math.pow(diff, 4) * 0.3) * blink;
 
         projected.push({
           z, sx, sy,
-          r: Math.min(245, (p.r * shade) | 0),
-          g: Math.min(235, (p.g * shade) | 0),
-          b: Math.min(230, (p.b * shade) | 0),
+          r: Math.min(235, (p.r * shade) | 0),
+          g: Math.min(225, (p.g * shade) | 0),
+          b: Math.min(220, (p.b * shade) | 0),
           char: p.char
         });
       }
@@ -435,35 +472,58 @@
         ctx.fillText(pt.char, pt.sx, pt.sy);
       }
 
-      // Konfeti Melayang
+      // 4. Gelembung Sampanye Naik dari Gelas
+      if (t > 2.0) {
+        ctx.fillStyle = "rgba(195, 155, 75, 0.7)";
+        for (let i = 0; i < bubbles.length; i++) {
+          const b = bubbles[i];
+          b.y += b.spd * dt;
+          if (b.y > 0.30) b.y = -0.42;
+          const bx = b.side * 0.44 + b.xOff + Math.sin(t * 4 + i) * 0.02;
+          const rx = bx * cYaw;
+          const rz = -bx * sYaw;
+          const z = rz + camDist;
+          const sx = (rx * fov) / z + WIDTH / 2;
+          const sy = (-b.y * fov) / z + HEIGHT * centerYRatio;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 5. Konfeti Melayang
       for (let i = 0; i < confetti.length; i++) {
         const cf = confetti[i];
-        cf.y -= 0.32 * dt;
-        if (cf.y < -1.1) cf.y = 2.3;
+        cf.y -= 0.30 * dt;
+        if (cf.y < FLOOR_Y) cf.y = 2.3;
         const sz = cf.z + camDist;
         const sxs = (cf.x * fov) / sz + WIDTH / 2;
-        const sys = (-cf.y * fov) / sz + HEIGHT * 0.55;
+        const sys = (-cf.y * fov) / sz + HEIGHT * centerYRatio;
         if (sxs >= 0 && sxs < WIDTH && sys >= 0 && sys < HEIGHT) {
-          ctx.fillStyle = `rgba(${cf.col[0]}, ${cf.col[1]}, ${cf.col[2]}, 0.75)`;
+          ctx.fillStyle = `rgba(${cf.col[0]}, ${cf.col[1]}, ${cf.col[2]}, 0.65)`;
           ctx.fillRect(sxs, sys, 2.2, 2.2);
         }
       }
 
-      // Teks Ucapan Atas
-      if (t > 2.2) {
-        const dtTxt = t - 2.2;
+      // 6. Teks Ucapan Atas (Tetap Besar & Jelas di HP maupun Laptop)
+      if (t > 2.0) {
+        const dtTxt = t - 2.0;
         const progTxt = Math.min(1.0, dtTxt / 0.7);
-        const scale = 1.0 + 0.8 * Math.pow(1.0 - progTxt, 3) * Math.cos(progTxt * Math.PI * 1.5);
+        const scale = 1.0 + 0.75 * Math.pow(1.0 - progTxt, 3) * Math.cos(progTxt * Math.PI * 1.5);
         const alpha = Math.min(1, progTxt);
-        const titleSize = Math.max(20, Math.min(36, WIDTH * 0.05));
-        const textY = Math.max(52, HEIGHT * 0.1);
+        const titleSize = isPortrait
+          ? Math.max(26, Math.min(38, WIDTH * 0.085))
+          : Math.max(24, Math.min(38, WIDTH * 0.048));
+        const textY = isPortrait ? HEIGHT * 0.11 : Math.max(52, HEIGHT * 0.095);
 
         ctx.save();
         ctx.translate(WIDTH / 2, textY);
         ctx.scale(scale, scale);
         ctx.globalAlpha = alpha;
         ctx.font = `bold ${titleSize}px Georgia, serif`;
-        ctx.fillStyle = "rgb(225, 185, 95)";
+        ctx.shadowColor = "rgba(195, 150, 60, 0.45)";
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = "rgb(218, 178, 95)";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("Happy New Year", 0, 0);
