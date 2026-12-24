@@ -106,7 +106,6 @@
     window.addEventListener("resize", resize);
     resize();
 
-    // Palet Warna Kalem & Hangat
     const WARM_GOLD = [185, 140, 52];
     const DEEP_BRONZE = [125, 88, 32];
     const SOFT_SILVER = [160, 175, 200];
@@ -143,7 +142,7 @@
     function buildScene() {
       const rng = mulberry32(2027);
 
-      // 1. Panggung Piringan Cahaya Bawah (Diperkecil ke radius 0.98 agar utuh di dalam layar HP)
+      // 1. Panggung Piringan Cahaya Bawah
       for (let ring = 0; ring < 10; ring++) {
         const r = 0.22 + (ring / 9) * 0.76;
         const count = Math.floor(2 * Math.PI * r / 0.12);
@@ -213,11 +212,11 @@
         }
       }
 
-      // 3. Cincin Orbit Bintang Mengelilingi Angka
+      // 3. Cincin Orbit Bintang (Diperlebar sedikit agar melingkar rapi di luar angka 2027)
       for (let i = 0; i < 180; i++) {
         const a = (i / 180) * Math.PI * 2;
-        const rad = 1.15 + Math.sin(a * 5) * 0.035;
-        const oy = 0.88 + Math.sin(a * 2) * 0.20;
+        const rad = 1.28 + Math.sin(a * 5) * 0.035;
+        const oy = 0.88 + Math.sin(a * 2) * 0.16;
         const ox = rad * Math.cos(a);
         const oz = rad * Math.sin(a);
         const isSpark = i % 7 === 0;
@@ -242,7 +241,6 @@
         const tilt = tiltAngles[g];
         const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
 
-        // Alas & Tangkai Gelas
         for (let i = 0; i < 150; i++) {
           let lx, ly, lz;
           if (i < 55) {
@@ -267,7 +265,6 @@
           );
         }
 
-        // Badan Gelas & Isi Gelembung Emas Hangat
         for (let i = 0; i < 280; i++) {
           const hNorm = rng();
           const a = rng() * Math.PI * 2;
@@ -295,7 +292,6 @@
 
     buildScene();
 
-    // Bintang Langit Malam
     const rngSky = mulberry32(101);
     const stars = Array.from({ length: 65 }, () => ({
       x: rngSky(),
@@ -304,7 +300,6 @@
       phase: rngSky() * Math.PI * 2
     }));
 
-    // Gelembung Sampanye Naik dari Gelas
     const bubbles = Array.from({ length: 34 }, () => ({
       side: Math.random() > 0.5 ? 1 : -1,
       xOff: (Math.random() - 0.5) * 0.16,
@@ -312,7 +307,6 @@
       spd: 0.28 + Math.random() * 0.28
     }));
 
-    // Konfeti Melayang Pelan
     const rngEnv = mulberry32(88);
     const confetti = Array.from({ length: 90 }, (_, i) => ({
       x: -2.0 + rngEnv() * 4.0,
@@ -321,7 +315,6 @@
       col: [WARM_GOLD, SOFT_SILVER, ROYAL_BLUE, CHAMPAGNE][i % 4]
     }));
 
-    // Kembang Api Berekor Cahaya
     const fireworks = [];
     const fwColors = [
       [205, 160, 65],
@@ -361,11 +354,9 @@
       lastTime = now;
       const t = (now - startTime) / 1000;
 
-      // 1. Latar Gradasi
       ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // 2. Bintang Latar
       for (let i = 0; i < stars.length; i++) {
         const st = stars[i];
         const alpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.5 + st.phase));
@@ -373,7 +364,6 @@
         ctx.fillRect(st.x * WIDTH, st.y * HEIGHT, st.size, st.size);
       }
 
-      // 3. Kembang Api Berekor
       if (t >= nextFwTime) {
         spawnFirework();
         nextFwTime = t + 1.05 + Math.random() * 1.15;
@@ -411,12 +401,11 @@
         ctx.stroke();
       }
 
-      // Skala Kamera Diseimbangkan (Pas & Utuh di Layar HP maupun Laptop)
       const isPortrait = HEIGHT > WIDTH;
       const baseScale = isPortrait ? Math.min(WIDTH * 1.02, HEIGHT * 0.60) : Math.min(WIDTH, HEIGHT) * 0.86;
       const fov = baseScale;
       const camDist = isPortrait ? 3.95 : 4.25;
-      const centerYRatio = isPortrait ? 0.55 : 0.56;
+      const centerYRatio = isPortrait ? 0.56 : 0.56;
       const fontSize = Math.max(9, Math.round(baseScale * 0.017));
       ctx.font = `bold ${fontSize}px Consolas, monospace`;
 
@@ -472,7 +461,6 @@
         ctx.fillText(pt.char, pt.sx, pt.sy);
       }
 
-      // 4. Gelembung Sampanye Naik dari Gelas
       if (t > 2.0) {
         ctx.fillStyle = "rgba(195, 155, 75, 0.7)";
         for (let i = 0; i < bubbles.length; i++) {
@@ -491,7 +479,6 @@
         }
       }
 
-      // 5. Konfeti Melayang
       for (let i = 0; i < confetti.length; i++) {
         const cf = confetti[i];
         cf.y -= 0.30 * dt;
@@ -505,16 +492,16 @@
         }
       }
 
-      // 6. Teks Ucapan Atas (Tetap Besar & Jelas di HP maupun Laptop)
+      // Teks Ucapan Atas (Dirapatkan ke bawah & ukurannya dikalibrasi pas di HP)
       if (t > 2.0) {
         const dtTxt = t - 2.0;
         const progTxt = Math.min(1.0, dtTxt / 0.7);
         const scale = 1.0 + 0.75 * Math.pow(1.0 - progTxt, 3) * Math.cos(progTxt * Math.PI * 1.5);
         const alpha = Math.min(1, progTxt);
         const titleSize = isPortrait
-          ? Math.max(26, Math.min(38, WIDTH * 0.085))
-          : Math.max(24, Math.min(38, WIDTH * 0.048));
-        const textY = isPortrait ? HEIGHT * 0.11 : Math.max(52, HEIGHT * 0.095);
+          ? Math.max(22, Math.min(31, WIDTH * 0.072))
+          : Math.max(24, Math.min(36, WIDTH * 0.045));
+        const textY = isPortrait ? HEIGHT * 0.165 : Math.max(52, HEIGHT * 0.095);
 
         ctx.save();
         ctx.translate(WIDTH / 2, textY);
